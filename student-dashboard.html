@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard | Smart Attendance</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --accent-color: #6366f1;
+            --accent-hover: #4f46e5;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.08);
+            
+            /* Core Status Palette */
+            --attendance-green: #10b981;
+            --attendance-red: #ef4444;
+            --attendance-grey: #64748b;
+            --attendance-blue: #38bdf8;
+            --attendance-yellow: #f59e0b;
+            --bar-bg: rgba(255, 255, 255, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 20px 40px 20px;
+        }
+
+        /* ==========================================================================
+           Capsule Navbar & Responsive Hamburger Menu 
+           ========================================================================== */
+        .navbar-capsule {
+            width: 100%;
+            max-width: 900px;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 50px;
+            padding: 10px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0 30px 0;
+            position: relative;
+            z-index: 1000;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .navbar-capsule h1 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .navbar-capsule h1 span { color: var(--accent-color); }
+
+        .navbar-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logout-btn {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+            padding: 8px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .logout-btn:hover { 
+            background: #ef4444; 
+            color: white;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .hamburger-menu-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .hamburger-menu-btn:hover {
+            background: rgba(255, 255, 255, 0.152);
+            border-color: var(--accent-color);
+        }
+
+        .hamburger-menu-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+        }
+
+        .dropdown-menu-panel {
+            position: absolute;
+            top: calc(100% + 12px);
+            right: 8px;
+            background: rgba(15, 23, 42, 0.972);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 10px;
+            width: 220px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.144);
+            opacity: 0;
+            transform: translateY(-10px);
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .dropdown-menu-panel.active {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .dropdown-item:hover {
+            background: rgba(111, 113, 238, 0.578);
+            color: var(--text-main);
+            padding-left: 20px;
+        }
+
+        .dropdown-item svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--text-muted);
+            stroke-width: 2;
+            fill: none;
+        }
+        .dropdown-item svg:hover{
+           color: rgba(99, 102, 241, 0.15);
+        }
+        .menu-logout-item {
+            display: none;
+            border-top: 1px solid var(--border-color);
+            margin-top: 6px;
+            padding-top: 10px;
+            color: #ef4444;
+        }
+
+        .menu-logout-item:hover {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+
+        /* ==========================================================================
+           Layout Framework
+           ========================================================================== */
+        .dashboard-container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .dashboard-card {
+            width: 100%;
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 25px;
+            color: var(--text-main);
+            border-left: 4px solid var(--accent-color);
+            padding-left: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Profile Layout */
+        .profile-layout { display: flex; gap: 40px; align-items: center; }
+
+        .avatar-wrapper {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 3px solid var(--accent-color);
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.2);
+            background: #0f172a;
+            flex-shrink: 0;
+        }
+
+        .avatar-wrapper img { width: 100%; height: 100%; object-fit: cover; }
+
+        .info-grid {
+            flex-grow: 1;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .info-card {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid var(--border-color);
+            padding: 16px 20px;
+            border-radius: 12px;
+        }
+
+        .info-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .info-value { font-size: 1.1rem; font-weight: 600; color: var(--text-main); }
+        .welcome-msg { grid-column: span 2; font-size: 1.3rem; color: var(--text-main); margin-bottom: 5px; font-weight: 500; }
+
+        /* Attendance Display Structure */
+        .attendance-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .subject-card {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        
+        .subject-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(99, 102, 241, 0.4);
+        }
+
+        .subject-name {
+            font-size: 1.4rem; 
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 16px;
+            display: block;
+            letter-spacing: -0.5px;
+        }
+        .attendance-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+        }
+
+        .attendance-stats .pct-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .attendance-progress-track {
+            width: 100%;
+            height: 8px;
+            background: var(--bar-bg);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .attendance-progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.8s ease-out;
+        }
+
+        /* Simulator Interactive Elements */
+        .predictor-card { border: 1px solid rgba(168, 85, 247, 0.2); }
+        .predictor-body { background: rgba(15, 23, 42, 0.3); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; }
+        
+        .sim-control-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: rgba(168, 85, 247, 0.15);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            color: #d8b4fe;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .sim-control-btn:hover {
+            background: #a855f7;
+            color: white;
+            box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);
+        }
+        
+        /* Bottom Split Section */
+        .bottom-split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; }
+        .split-card { background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 24px; padding: 30px; display: flex; flex-direction: column; justify-content: space-between; }
+        .book-details { background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color); padding: 16px; border-radius: 12px; margin-bottom: 16px; }
+        .renew-btn { width: 100%; background: var(--accent-color); color: var(--text-main); border: none; padding: 12px; border-radius: 10px; cursor: pointer; font-weight: 600; transition: background 0.2s; }
+        .renew-btn:hover { background: var(--accent-hover); }
+        
+        .quick-links-layout { display: flex; flex-direction: column; gap: 12px; height: 100%; justify-content: center; }
+        .quick-link-item { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color); color: var(--text-main); padding: 14px 20px; border-radius: 12px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 14px; transition: all 0.2s ease; }
+        .quick-link-item svg { width: 20px; height: 20px; fill: none; stroke: var(--text-muted); stroke-width: 2; }
+        .quick-link-item:hover { background: rgba(99, 102, 241, 0.15); border-color: var(--accent-color); transform: translateX(4px); }
+        .quick-link-item:hover svg { stroke: var(--attendance-blue); }
+
+        @media (max-width: 850px) {
+            .dashboard-card { padding: 30px; }
+            .attendance-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 650px) {
+            body { padding: 0 12px 30px 12px; }
+            .navbar-capsule { margin: 15px 0 20px 0; padding: 8px 18px; }
+            .navbar-controls .desktop-logout { display: none; }
+            .dropdown-menu-panel .menu-logout-item { display: flex; }
+            .profile-layout { flex-direction: column; text-align: center; gap: 24px; }
+            .avatar-wrapper { width: 140px; height: 140px; }
+            .info-grid { grid-template-columns: 1fr; width: 100%; }
+            .welcome-msg { grid-column: span 1; font-size: 1.2rem; }
+            .bottom-split-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar-capsule">
+        <h1>Student <span>Dashboard</span></h1>
+        <div class="navbar-controls">
+            <button class="logout-btn desktop-logout" onclick="logout()">Logout</button>
+            <button class="hamburger-menu-btn" id="menuToggleBtn" aria-label="Toggle Menu">
+                <svg viewBox="0 0 24 24">
+                    <line x1="4" y1="6" x2="20" y2="6"></line>
+                    <line x1="4" y1="12" x2="20" y2="12"></line>
+                    <line x1="4" y1="18" x2="20" y2="18"></line>
+                </svg>
+            </button>
+            <div class="dropdown-menu-panel" id="dropdownMenu">
+                <a class="dropdown-item" onclick="scrollToSection('attendanceCard')">
+                    <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    Attendance
+                </a>
+                <a class="dropdown-item" onclick="scrollToSection('predictorCard')">
+                    <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    Predictor Simulator
+                </a>
+                <a class="dropdown-item" onclick="scrollToSection('bookCard')">
+                    <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                    Book Issued
+                </a>
+                <a class="dropdown-item" onclick="navigateTo('Syllabus')">
+                    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="12" y1="17" x2="8" y2="17"></line></svg>
+                    Syllabus
+                </a>
+                <a class="dropdown-item menu-logout-item" onclick="logout()">
+                    <svg viewBox="0 0 24 24" style="stroke: #ef4444;"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                    Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <div class="dashboard-card" id="profileCard">
+            <div class="profile-layout">
+                <div class="avatar-wrapper">
+                    <img id="studentAvatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100%' height='100%' fill='%231e293b'/></svg>" alt="Profile Image">
+                </div>
+                <div class="info-grid">
+                    <div class="welcome-msg">
+                        Welcome back, <span id="lblStudentName" style="color: var(--accent-color);">Loading...</span>!
+                    </div>
+                    <div class="info-card">
+                        <div class="info-label">Roll Number</div>
+                        <div class="info-value" id="lblRollNumber">---</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-label">Course / Branch</div>
+                        <div class="info-value" id="lblClass">---</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-label">Current Semester</div>
+                        <div class="info-value" id="lblSemester">---</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-label">Overall Attendance</div>
+                        <div class="info-value" id="lblOverallAttendance">---</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-card" id="attendanceCard">
+            <div class="card-title">Subject-wise Attendance</div>
+            <div class="attendance-grid" id="attendanceGridContainer">
+                <div style="color: var(--text-muted); padding: 20px;">Fetching attendance data from dataset...</div>
+            </div>
+        </div>
+
+        <div class="dashboard-card predictor-card" id="predictorCard">
+            <div class="card-title" style="border-color: #a855f7;">Attendance Drop Simulator</div>
+            <div class="predictor-body" style="display: flex; flex-direction: column; gap: 20px;">
+                
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <label class="info-label" for="simulatorSubjectSelect">Select Track Target</label>
+                    <select id="simulatorSubjectSelect" style="width: 100%; background: #0f172a; border: 1px solid var(--border-color); color: var(--text-main); padding: 12px; border-radius: 12px; font-weight: 600; outline: none; cursor: pointer;">
+                        </select>
+                </div>
+
+                <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 20px; align-items: center;">
+                    
+                    <div style="text-align: center; width: 100%;">
+                        <div class="info-label" style="margin-bottom: 8px;">Classes To Miss</div>
+                        <div style="display: flex; justify-content: center; align-items: center; gap: 24px;">
+                            <button class="sim-control-btn" id="btnMinus">−</button>
+                            <span id="missCounterValue" style="font-size: 2.8rem; font-weight: 700; color: #a855f7; min-width: 60px; text-align: center;">0</span>
+                            <button class="sim-control-btn" id="btnPlus">+</button>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%;">
+                        <div style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; text-align: center;">
+                            <div class="info-label" style="font-size: 0.7rem; letter-spacing: 0.5px;">Current</div>
+                            <div id="simCurrentPct" style="font-size: 1.6rem; font-weight: 700; margin: 4px 0;">0%</div>
+                            <div id="simCurrentFraction" style="font-size: 0.8rem; color: var(--text-muted);">0 / 0</div>
+                        </div>
+                        <div style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; text-align: center;">
+                            <div class="info-label" style="font-size: 0.7rem; letter-spacing: 0.5px;">After Missing</div>
+                            <div id="simAfterPct" style="font-size: 1.6rem; font-weight: 700; margin: 4px 0;">0%</div>
+                            <div id="simAfterFraction" style="font-size: 0.8rem; color: var(--text-muted);">0 / 0</div>
+                        </div>
+                    </div>
+
+                    <div id="simDropIndicator" style="font-size: 0.95rem; font-weight: 700; color: var(--attendance-red); display: flex; align-items: center; gap: 4px;">
+                        </div>
+
+                    <div id="simInsightBar" style="width: 100%; text-align: center; padding: 14px; border-radius: 12px; font-size: 0.88rem; font-weight: 500; transition: all 0.2s;">
+                        </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="bottom-split-grid">
+            <div class="split-card" id="bookCard">
+                <div>
+                    <div class="card-title" style="margin-bottom: 15px;">Book Issued</div>
+                    <div class="book-details">
+                        <div class="info-label">Title</div>
+                        <div class="info-value" style="font-size: 1rem; margin-bottom: 10px;">Introduction to Algorithms</div>
+                        <div class="info-label">Due Date</div>
+                        <div class="info-value" style="font-size: 1rem; color: var(--attendance-yellow);">June 28, 2026</div>
+                    </div>
+                </div>
+                <button class="renew-btn" onclick="renewBook()">Renew Book</button>
+            </div>
+
+            <div class="split-card">
+                <div>
+                    <div class="card-title" style="margin-bottom: 15px;">Quick Links</div>
+                    <div class="quick-links-layout">
+                        <div class="quick-link-item" onclick="navigateTo('Time Table')">
+                            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                            Time Table
+                        </div>
+                        <div class="quick-link-item" onclick="navigateTo('Assignments')">
+                            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                            Assignments
+                        </div>
+                        <div class="quick-link-item" onclick="navigateTo('Syllabus')">
+                            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="12" y1="17" x2="8" y2="17"></line></svg>
+                            Syllabus
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cachedAttendanceData = {};
+        let simulationMissCount = 0;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const loggedInRoll = localStorage.getItem("studentRollId");
+            if (!loggedInRoll) {
+                alert("Unauthorized access detected. Please log in first.");
+                window.location.href = "/student-login";
+                return;
+            }
+
+            // Hamburger Dropdown Mechanics
+            const menuToggleBtn = document.getElementById("menuToggleBtn");
+            const dropdownMenu = document.getElementById("dropdownMenu");
+
+            menuToggleBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                dropdownMenu.classList.toggle("active");
+            });
+
+            document.addEventListener("click", (e) => {
+                if (!dropdownMenu.contains(e.target) && e.target !== menuToggleBtn) {
+                    dropdownMenu.classList.remove("active");
+                }
+            });
+
+            // 1. Fetch Student Profile
+            fetch(`/api/student-profile?rollNumber=${encodeURIComponent(loggedInRoll)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById("lblStudentName").textContent = data.studentName;
+                        document.getElementById("lblRollNumber").textContent = data.rollNumber;
+                        document.getElementById("lblClass").textContent = data.class || "B.Tech CSE";
+                        document.getElementById("lblSemester").textContent = data.semester || "Semester 6";
+                        if (data.imageFile) {
+                            const rawImg = data.imageFile;
+                            document.getElementById("studentAvatar").src = rawImg.startsWith('http')
+                                ? rawImg
+                                : `/dataset/${rawImg}`;
+                        }
+                    }
+                })
+                .catch(err => console.error("Profile fetch error:", err));
+
+            // 2. Fetch Dynamic Dashboard Metrics
+            fetch(`/api/get-student-dashboard-data?rollNumber=${encodeURIComponent(loggedInRoll)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.subjectsBreakdown) {
+                        cachedAttendanceData = data.subjectsBreakdown;
+                        renderAttendanceGrid(data.subjectsBreakdown);
+                        calculateOverallAttendance(data.subjectsBreakdown);
+                        initializeSimulatorModule(data.subjectsBreakdown);
+                    } else {
+                        document.getElementById("attendanceGridContainer").innerHTML = 
+                            `<div style="color: var(--attendance-red); padding: 20px;">No attendance records found in dataset for this roll number.</div>`;
+                    }
+                })
+                .catch(err => {
+                    console.error("Attendance fetch error:", err);
+                    document.getElementById("attendanceGridContainer").innerHTML = 
+                        `<div style="color: var(--attendance-red); padding: 20px;">Error connecting to attendance dataset.</div>`;
+                });
+        });
+
+        function scrollToSection(id) {
+            const targetSection = document.getElementById(id);
+            if(targetSection) {
+                document.getElementById("dropdownMenu").classList.remove("active");
+                targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function renderAttendanceGrid(subjects) {
+            const container = document.getElementById("attendanceGridContainer");
+            container.innerHTML = ""; 
+
+            for (const [subjectName, stats] of Object.entries(subjects)) {
+                const percentage = stats.percentage || 0;
+                let colorVar = "var(--attendance-green)";
+                if (percentage < 75) colorVar = "var(--attendance-red)";
+                else if (percentage < 85) colorVar = "var(--attendance-yellow)";
+
+                const cardHTML = `
+                    <div class="subject-card">
+                        <span class="subject-name">${subjectName}</span>
+                        <div class="attendance-stats">
+                            <span>Attended: <strong>${stats.attended}</strong> / ${stats.totalClasses}</span>
+                            <span class="pct-value" style="color: ${colorVar};">${percentage}%</span>
+                        </div>
+                        <div class="attendance-progress-track">
+                            <div class="attendance-progress-fill" style="width: ${percentage}%; background-color: ${colorVar};"></div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', cardHTML);
+            }
+        }
+
+        // Calculation processing engine for overall dashboard summary card
+        function calculateOverallAttendance(subjects) {
+            let totalAttended = 0;
+            let totalClasses = 0;
+            
+            for (const stats of Object.values(subjects)) {
+                totalAttended += stats.attended || 0;
+                totalClasses += stats.totalClasses || 0;
+            }
+
+            const overallPct = totalClasses > 0 ? ((totalAttended / totalClasses) * 100).toFixed(2) : "0.00";
+            let color = "var(--attendance-green)";
+            if (parseFloat(overallPct) < 75) color = "var(--attendance-red)";
+            else if (parseFloat(overallPct) < 85) color = "var(--attendance-yellow)";
+
+            document.getElementById("lblOverallAttendance").innerHTML = `<span style="color: ${color};">${overallPct}%</span>`;
+        }
+
+        // Initialize Simulator inputs dynamically
+        function initializeSimulatorModule(subjects) {
+            const selectEl = document.getElementById("simulatorSubjectSelect");
+            if (!selectEl) return;
+
+            selectEl.innerHTML = '<option value="overall_track">Overall Dashboard Track</option>';
+            for (const subjectKey of Object.keys(subjects)) {
+                const opt = document.createElement("option");
+                opt.value = subjectKey;
+                opt.textContent = subjectKey;
+                selectEl.appendChild(opt);
+            }
+
+            simulationMissCount = 0;
+            document.getElementById("missCounterValue").textContent = simulationMissCount;
+
+            selectEl.onchange = () => {
+                simulationMissCount = 0;
+                document.getElementById("missCounterValue").textContent = simulationMissCount;
+                runSimulationMetrics();
+            };
+
+            document.getElementById("btnMinus").onclick = () => {
+                if (simulationMissCount > 0) {
+                    simulationMissCount--;
+                    document.getElementById("missCounterValue").textContent = simulationMissCount;
+                    runSimulationMetrics();
+                }
+            };
+
+            document.getElementById("btnPlus").onclick = () => {
+                simulationMissCount++;
+                document.getElementById("missCounterValue").textContent = simulationMissCount;
+                runSimulationMetrics();
+            };
+
+            runSimulationMetrics();
+        }
+
+        // Dynamic visual update renderer for target missing simulation thresholds
+        function runSimulationMetrics() {
+            const selectEl = document.getElementById("simulatorSubjectSelect");
+            const selection = selectEl.value;
+
+            let totalAttended = 0;
+            let totalClasses = 0;
+
+            if (selection === "overall_track") {
+                for (const stats of Object.values(cachedAttendanceData)) {
+                    totalAttended += stats.attended || 0;
+                    totalClasses += stats.totalClasses || 0;
+                }
+            } else if (cachedAttendanceData[selection]) {
+                totalAttended = cachedAttendanceData[selection].attended || 0;
+                totalClasses = cachedAttendanceData[selection].totalClasses || 0;
+            }
+
+            if (totalClasses === 0) return;
+
+            const currentPct = ((totalAttended / totalClasses) * 100).toFixed(2);
+            const futureTotalClasses = totalClasses + simulationMissCount;
+            const projectedPct = ((totalAttended / futureTotalClasses) * 100).toFixed(2);
+            const absoluteDrop = (currentPct - projectedPct).toFixed(2);
+
+            document.getElementById("simCurrentPct").textContent = `${currentPct}%`;
+            document.getElementById("simCurrentFraction").textContent = `${totalAttended} / ${totalClasses}`;
+            document.getElementById("simAfterPct").textContent = `${projectedPct}%`;
+            document.getElementById("simAfterFraction").textContent = `${totalAttended} / ${futureTotalClasses}`;
+
+            const colorEvaluator = (pct) => {
+                if (pct < 75) return "var(--attendance-red)";
+                if (pct < 85) return "var(--attendance-yellow)";
+                return "var(--attendance-green)";
+            };
+
+            document.getElementById("simCurrentPct").style.color = colorEvaluator(parseFloat(currentPct));
+            document.getElementById("simAfterPct").style.color = colorEvaluator(parseFloat(projectedPct));
+
+            const dropBadge = document.getElementById("simDropIndicator");
+            if (simulationMissCount > 0) {
+                dropBadge.style.visibility = "visible";
+                dropBadge.innerHTML = `↘ ${absoluteDrop}% drop`;
+            } else {
+                dropBadge.style.visibility = "hidden";
+            }
+
+            // Margin parameters to safely miss classes while preserving a 75% baseline requirement
+            const calculatedSafeMargin = Math.floor((totalAttended / 0.75) - totalClasses);
+            const insightBox = document.getElementById("simInsightBar");
+
+            if (calculatedSafeMargin >= 0) {
+                insightBox.style.background = "rgba(16, 185, 129, 0.08)";
+                insightBox.style.borderColor = "rgba(16, 185, 129, 0.2)";
+                insightBox.style.color = "var(--attendance-green)";
+                insightBox.innerHTML = `✔ You can safely miss <strong>${calculatedSafeMargin}</strong> more classes and still maintain 75% attendance.`;
+            } else {
+                const consecutiveClassesNeeded = Math.ceil((0.75 * totalClasses - totalAttended) / 0.25);
+                insightBox.style.background = "rgba(239, 68, 68, 0.08)";
+                insightBox.style.borderColor = "rgba(239, 68, 68, 0.2)";
+                insightBox.style.color = "var(--attendance-red)";
+                insightBox.innerHTML = `⚠️ Below threshold! You must attend <strong>${consecutiveClassesNeeded}</strong> consecutive classes to fix your 75% record.`;
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem("studentRollId");
+            localStorage.removeItem("studentName");
+            window.location.href = "/student-login";
+        }
+
+        function renewBook() { alert("Book renewal request processed."); }
+        function navigateTo(dest) { alert(`Routing toward: ${dest}`); }
+    </script>
+</body>
+</html>

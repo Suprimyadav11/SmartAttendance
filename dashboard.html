@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard - Smart Attendance</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --bg-main: #050816;
+            --glass-bg: rgba(6, 6, 12, 0.55);
+            --glass-border: rgba(255, 255, 255, 0.04);
+            --aurora-blue: #0052ff;
+            --aurora-cyan: #00f2fe;
+            --text-main: #ffffff;
+            --text-muted: #64748b;
+            --calendar-card: #161920;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: rgba(6, 6, 12, 0.7);
+            backdrop-filter: blur(20px);
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .navbar h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .pill-dropdown-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .subject-badge {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: linear-gradient(135deg, rgba(0, 82, 255, 0.2) 0%, rgba(0, 242, 254, 0.2) 100%);
+            border: 1px solid rgba(0, 242, 254, 0.3);
+            color: var(--aurora-cyan);
+            padding: 6px 14px;
+            border-radius: 30px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            vertical-align: middle;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.1);
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .subject-badge:hover {
+            border-color: rgba(0, 242, 254, 0.6);
+        }
+
+        .subject-badge .chev {
+            font-size: 9px;
+            opacity: 0.8;
+            transition: transform 0.2s ease;
+        }
+
+        .subject-badge.open .chev {
+            transform: rotate(180deg);
+        }
+
+        .batch-badge {
+            background: linear-gradient(135deg, rgba(112, 0, 255, 0.18) 0%, rgba(0, 82, 255, 0.15) 100%);
+            border-color: rgba(112, 0, 255, 0.3);
+            color: #b794f6;
+        }
+
+        .pill-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            background-color: var(--calendar-card);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            min-width: 200px;
+            padding: 6px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 1000;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .pill-dropdown-menu.open {
+            display: block;
+        }
+
+        .pill-dropdown-item {
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .pill-dropdown-item:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .pill-dropdown-item.active {
+            background: rgba(0, 242, 254, 0.12);
+            color: var(--aurora-cyan);
+        }
+
+        .action-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+        }
+
+        .btn-green {
+            background-color: var(--aurora-blue);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-green:hover {
+            background-color: #1a66ff;
+            box-shadow: 0 0 25px rgba(0, 82, 255, 0.5);
+        }
+
+        .btn-cal {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            flex-shrink: 0;
+        }
+
+        .btn-cal:hover {
+            border-color: var(--aurora-cyan);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
+            color: var(--aurora-cyan);
+        }
+
+        .btn-cal.active {
+            background: rgba(0, 242, 254, 0.1);
+            border-color: var(--aurora-cyan);
+            color: var(--aurora-cyan);
+        }
+
+        .btn-cal:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+        .btn-cal-sm {
+            width: 32px;
+            height: 32px;
+        }
+
+        .btn-cal-sm svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        .logout-btn {
+            background-color: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--glass-border);
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        .custom-calendar-dropdown {
+            position: absolute;
+            top: 55px;
+            left: 0;
+            background-color: var(--calendar-card);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            width: 320px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 1000;
+            user-select: none;
+        }
+
+        .custom-calendar-dropdown.open {
+            display: block;
+        }
+
+        .cal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 8px;
+        }
+
+        .cal-month-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+            flex: 1;
+        }
+
+        .cal-nav-buttons {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .cal-nav-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.2s;
+        }
+
+        .cal-nav-btn:hover {
+            color: var(--text-main);
+        }
+
+        .cal-nav-divider {
+            width: 1px;
+            height: 18px;
+            background: var(--glass-border);
+            margin: 0 2px;
+        }
+
+        .cal-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .cal-weekday {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: capitalize;
+        }
+
+        .cal-days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            row-gap: 8px;
+            text-align: center;
+        }
+
+        .cal-day {
+            font-size: 13px;
+            font-weight: 500;
+            height: 34px;
+            width: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: auto;
+            border-radius: 50%;
+            cursor: pointer;
+            color: var(--text-main);
+            transition: all 0.2s ease;
+        }
+
+        .cal-day:hover:not(.empty):not(.disabled) {
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .cal-day.empty {
+            cursor: default;
+            color: #334155;
+        }
+
+        .cal-day.disabled {
+            cursor: not-allowed;
+            color: #334155;
+        }
+
+        .cal-day.selected {
+            background-color: #38bdf8 !important;
+            color: #000000 !important;
+            font-weight: 700;
+        }
+
+        .main-workspace {
+            padding: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        /* Stat cards double as clickable toggle buttons for Present / Absent */
+        .stat-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px);
+            padding: 24px;
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 30px 60px -10px rgba(0, 82, 255, 0.15);
+        }
+
+        .stat-card.clickable {
+            cursor: pointer;
+        }
+
+        .stat-card.toggle-active {
+            border-color: rgba(0, 242, 254, 0.5);
+            box-shadow: 0 0 25px rgba(0, 242, 254, 0.15);
+        }
+
+        .stat-card span {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .stat-card h3 {
+            margin: 0;
+            font-size: 36px;
+            color: var(--text-main);
+            font-weight: 800;
+        }
+
+        .section-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .section-title {
+            text-align: left;
+            color: var(--text-main);
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+
+        /* --- Present / Absent Toggle Bar --- */
+        .view-toggle-bar {
+            display: inline-flex;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 4px;
+            gap: 4px;
+        }
+
+        .view-toggle-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 8px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .view-toggle-btn.active {
+            background: var(--aurora-blue);
+            color: white;
+            box-shadow: 0 0 15px rgba(0, 82, 255, 0.4);
+        }
+
+        .view-toggle-btn.absent-active {
+            background: #ef4444;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .table-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px);
+            border-radius: 24px;
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+            box-shadow: 0 40px 100px -15px rgba(0, 82, 255, 0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            background-color: rgba(255, 255, 255, 0.02);
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 20px 24px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        td {
+            padding: 20px 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 14px;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .status-glow {
+            color: var(--aurora-cyan);
+            font-weight: 600;
+            text-shadow: 0 0 10px rgba(0, 242, 256, 0.3);
+        }
+
+        .status-manual {
+            color: var(--aurora-cyan);
+            font-weight: 600;
+            text-shadow: 0 0 10px rgba(0, 242, 256, 0.3);
+        }
+
+        /* Absent rows are clickable to open the manual-mark modal */
+        tr.absent-row {
+            cursor: pointer;
+        }
+
+        tr.absent-row:hover td {
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .mark-present-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        tr.absent-row:hover .mark-present-hint {
+            opacity: 1;
+        }
+
+        /* --- Manual Override Modal --- */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 20px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--calendar-card);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 28px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .modal-subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .modal-box label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .modal-box textarea {
+            width: 100%;
+            min-height: 80px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 12px;
+            color: white;
+            font-family: inherit;
+            font-size: 13px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+
+        .modal-box textarea:focus {
+            outline: none;
+            border-color: var(--aurora-cyan);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-actions button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            border: none;
+            font-family: inherit;
+            transition: all 0.25s ease;
+        }
+
+        .modal-btn-cancel {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+        }
+
+        .modal-btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .modal-btn-confirm {
+            background: var(--aurora-blue);
+            color: white;
+        }
+
+        .modal-btn-confirm:hover:not(:disabled) {
+            background: #1a66ff;
+            box-shadow: 0 0 20px rgba(0, 82, 255, 0.4);
+        }
+
+        .modal-btn-confirm:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <h2>
+            Smart Attendance Workspace
+
+            <div class="pill-dropdown-wrapper">
+                <button id="subjectPillBtn" class="subject-badge" onclick="toggleSubjectDropdown(event)">
+                    <span id="subjectPillLabel">Loading...</span>
+                    <span class="chev">▾</span>
+                </button>
+                <div id="subjectDropdown" class="pill-dropdown-menu"></div>
+            </div>
+
+            <div class="pill-dropdown-wrapper">
+                <button id="batchPillBtn" class="subject-badge batch-badge" onclick="toggleBatchDropdown(event)">
+                    <span id="batchPillLabel">Batch: All</span>
+                    <span class="chev">▾</span>
+                </button>
+                <div id="batchDropdown" class="pill-dropdown-menu"></div>
+            </div>
+        </h2>
+        
+        <div class="action-controls">
+            <button id="calToggleBtn" class="btn-cal" onclick="toggleCalendar(event)" title="Select Historical Date">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+            </button>
+            
+            <div id="calendarDropdown" class="custom-calendar-dropdown">
+                <div class="cal-header">
+                    <div id="calMonthTitle" class="cal-month-title">June, 2026</div>
+                    <div class="cal-nav-buttons">
+                        <button id="monthExportBtn" class="btn-cal btn-cal-sm" onclick="exportMonthToExcel(event)" title="Export This Month to Excel">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                        </button>
+                        <div class="cal-nav-divider"></div>
+                        <button class="cal-nav-btn" onclick="changeMonth(-1)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+                        </button>
+                        <button class="cal-nav-btn" onclick="changeMonth(1)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="cal-weekdays">
+                    <div class="cal-weekday">Su</div>
+                    <div class="cal-weekday">Mo</div>
+                    <div class="cal-weekday">Tu</div>
+                    <div class="cal-weekday">We</div>
+                    <div class="cal-weekday">Th</div>
+                    <div class="cal-weekday">Fr</div>
+                    <div class="cal-weekday">Sa</div>
+                </div>
+                <div id="calDaysGrid" class="cal-days-grid"></div>
+            </div>
+
+            <a href="/attendance" id="takeAttendanceBtn" class="btn-green">🎯 Take Attendance</a>
+            <button class="logout-btn" onclick="handleLogout()">Log Out</button>
+        </div>
+    </div>
+
+    <div class="main-workspace">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span>Total Registered Students</span>
+                <h3 id="totalStudents">0</h3>
+            </div>
+            <div id="presentCard" class="stat-card clickable toggle-active" style="border-color: rgba(0, 242, 254, 0.15);" onclick="setView('present')">
+                <span id="presentLabel">Present Today</span>
+                <h3 id="presentCount" style="color: var(--aurora-cyan); text-shadow: 0 0 15px rgba(0, 242, 254, 0.2);">0</h3>
+            </div>
+            <div id="absentCard" class="stat-card clickable" onclick="setView('absent')">
+                <span>Absent Count</span>
+                <h3 id="absentCount" style="color: var(--text-muted);">0</h3>
+            </div>
+        </div>
+
+        <div class="section-title-row">
+            <div id="tableHeaderTitle" class="section-title">Live Biometric Attendance Records</div>
+
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div class="view-toggle-bar">
+                    <button id="toggleBtnPresent" class="view-toggle-btn active" onclick="setView('present')">Present</button>
+                    <button id="toggleBtnAbsent" class="view-toggle-btn" onclick="setView('absent')">Absent</button>
+                </div>
+                <button id="dayExportBtn" class="btn-cal" onclick="exportDayToExcel()" title="Export Selected Day to Excel">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead id="tableHead">
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Roll Number</th>
+                        <th>Timestamp Log</th>
+                        <th>Verification Status</th>
+                    </tr>
+                </thead>
+                <tbody id="attendanceTableBody">
+                    <tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 40px;">Establishing connection to telemetry stream...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Manual Mark-Present Modal -->
+    <div id="markPresentModal" class="modal-backdrop">
+        <div class="modal-box">
+            <div class="modal-title">Mark Present Manually</div>
+            <div class="modal-subtitle" id="modalStudentInfo">Student — Roll</div>
+            <label>Reason (required)</label>
+            <textarea id="modalReasonInput" placeholder="e.g. Medical leave, official permission slip, college event..."></textarea>
+            <div class="modal-actions">
+                <button class="modal-btn-cancel" onclick="closeMarkPresentModal()">Cancel</button>
+                <button id="modalConfirmBtn" class="modal-btn-confirm" onclick="submitMarkPresent()" disabled>Confirm Present</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const calToggleBtn = document.getElementById('calToggleBtn');
+    const calendarDropdown = document.getElementById('calendarDropdown');
+    const calMonthTitle = document.getElementById('calMonthTitle');
+    const calDaysGrid = document.getElementById('calDaysGrid');
+
+    const subjectPillBtn = document.getElementById('subjectPillBtn');
+    const subjectPillLabel = document.getElementById('subjectPillLabel');
+    const subjectDropdown = document.getElementById('subjectDropdown');
+
+    const batchPillBtn = document.getElementById('batchPillBtn');
+    const batchPillLabel = document.getElementById('batchPillLabel');
+    const batchDropdown = document.getElementById('batchDropdown');
+
+    // --- Teacher context loaded from login ---
+    const teacherSubjects = JSON.parse(localStorage.getItem('teacherSubjects') || '["General Subject"]');
+    const teacherEmail = localStorage.getItem('teacherEmail') || '';
+    let activeSubject = teacherSubjects[0];
+    let allBatches = []; // populated from /api/get-batches
+    const BATCH_ALL = "ALL";
+    let activeBatch = BATCH_ALL; // default: view all batches combined
+
+    // --- DYNAMIC DATE INITIALIZATION ---
+    const realToday = new Date(); 
+    
+    let currentRenderedDate = new Date(realToday.getFullYear(), realToday.getMonth(), realToday.getDate());
+    let selectedDateStr = `${realToday.getFullYear()}-${String(realToday.getMonth() + 1).padStart(2, '0')}-${String(realToday.getDate()).padStart(2, '0')}`; 
+    let metricsInterval = null;
+
+    let currentDayLogsCache = [];   // present list (from server: sorted by roll)
+    let currentAbsentCache = [];    // absent list (from server: sorted by roll)
+    let currentView = 'present';    // 'present' | 'absent'
+    let pendingAbsentStudent = null; // student object currently open in the modal
+
+    const monthsArray = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+    document.addEventListener("DOMContentLoaded", () => {
+        subjectPillLabel.innerText = activeSubject;
+        renderSubjectDropdown();
+        updateAttendanceLink();
+        loadBatches();
+
+        renderCustomCalendar();
+        fetchDashboardMetrics();
+        
+        metricsInterval = setInterval(fetchDashboardMetrics, 2000);
+
+        // Close any open dropdown when clicking outside it
+        document.addEventListener('click', (e) => {
+            if (!calendarDropdown.contains(e.target) && !calToggleBtn.contains(e.target)) {
+                calendarDropdown.classList.remove('open');
+                calToggleBtn.classList.remove('active');
+            }
+            if (!subjectDropdown.contains(e.target) && !subjectPillBtn.contains(e.target)) {
+                subjectDropdown.classList.remove('open');
+                subjectPillBtn.classList.remove('open');
+            }
+            if (!batchDropdown.contains(e.target) && !batchPillBtn.contains(e.target)) {
+                batchDropdown.classList.remove('open');
+                batchPillBtn.classList.remove('open');
+            }
+        });
+
+        document.getElementById('modalReasonInput').addEventListener('input', (e) => {
+            document.getElementById('modalConfirmBtn').disabled = !e.target.value.trim();
+        });
+    });
+
+    // --- Keep the "Take Attendance" link in sync with the current subject/batch selection ---
+    function updateAttendanceLink() {
+        const btn = document.getElementById('takeAttendanceBtn');
+        if (!btn) return;
+        let url = `/attendance?subject=${encodeURIComponent(activeSubject)}`;
+        if (activeBatch !== BATCH_ALL) {
+            url += `&batch=${encodeURIComponent(activeBatch)}`;
+        }
+        btn.href = url;
+    }
+
+    // --- SUBJECT DROPDOWN ---
+    function renderSubjectDropdown() {
+        subjectDropdown.innerHTML = teacherSubjects.map(subj => `
+            <div class="pill-dropdown-item ${subj === activeSubject ? 'active' : ''}" onclick="selectSubject('${subj.replace(/'/g, "\\'")}')">${subj}</div>
+        `).join('');
+    }
+
+    function toggleSubjectDropdown(event) {
+        event.stopPropagation();
+        batchDropdown.classList.remove('open');
+        batchPillBtn.classList.remove('open');
+        subjectDropdown.classList.toggle('open');
+        subjectPillBtn.classList.toggle('open');
+    }
+
+    function selectSubject(subj) {
+        activeSubject = subj;
+        subjectPillLabel.innerText = subj;
+        renderSubjectDropdown();
+        subjectDropdown.classList.remove('open');
+        subjectPillBtn.classList.remove('open');
+        updateAttendanceLink();
+        fetchDashboardMetrics();
+    }
+
+    // --- BATCH DROPDOWN ---
+    async function loadBatches() {
+        try {
+            const res = await fetch('/api/get-batches');
+            const data = await res.json();
+            allBatches = (data.success && data.batches) ? data.batches : [];
+        } catch (err) {
+            console.error("Failed to load batches:", err);
+            allBatches = [];
+        }
+        renderBatchDropdown();
+    }
+
+    function renderBatchDropdown() {
+        const items = ["All", ...allBatches];
+        batchDropdown.innerHTML = items.map(b => {
+            const value = b === "All" ? BATCH_ALL : b;
+            const isActive = value === activeBatch;
+            return `<div class="pill-dropdown-item ${isActive ? 'active' : ''}" onclick="selectBatch('${value.replace(/'/g, "\\'")}')">${b}</div>`;
+        }).join('');
+    }
+
+    function toggleBatchDropdown(event) {
+        event.stopPropagation();
+        subjectDropdown.classList.remove('open');
+        subjectPillBtn.classList.remove('open');
+        batchDropdown.classList.toggle('open');
+        batchPillBtn.classList.toggle('open');
+    }
+
+    function selectBatch(value) {
+        activeBatch = value;
+        batchPillLabel.innerText = value === BATCH_ALL ? "Batch: All" : `Batch: ${value}`;
+        renderBatchDropdown();
+        batchDropdown.classList.remove('open');
+        batchPillBtn.classList.remove('open');
+        updateAttendanceLink();
+        fetchDashboardMetrics();
+    }
+
+    function toggleCalendar(event) {
+        event.stopPropagation();
+        calendarDropdown.classList.toggle('open');
+        calToggleBtn.classList.toggle('active');
+    }
+
+    function changeMonth(direction) {
+        currentRenderedDate.setMonth(currentRenderedDate.getMonth() + direction);
+        renderCustomCalendar();
+    }
+
+    function renderCustomCalendar() {
+        const year = currentRenderedDate.getFullYear();
+        const month = currentRenderedDate.getMonth();
+        
+        calMonthTitle.innerText = `${monthsArray[month]}, ${year}`;
+        calDaysGrid.innerHTML = "";
+
+        const firstDayIndex = new Date(year, month, 1).getDay();
+        const totalDaysInMonth = new Date(year, month + 1, 0).getDate();
+        const totalDaysInPrevMonth = new Date(year, month, 0).getDate();
+
+        for (let i = firstDayIndex; i > 0; i--) {
+            const dayNum = totalDaysInPrevMonth - i + 1;
+            const cell = document.createElement('div');
+            cell.className = "cal-day empty";
+            cell.innerText = dayNum;
+            calDaysGrid.appendChild(cell);
+        }
+
+        for (let day = 1; day <= totalDaysInMonth; day++) {
+            const cell = document.createElement('div');
+            cell.className = "cal-day";
+            cell.innerText = day;
+
+            const dynamicDate = new Date(year, month, day);
+            const formatISO = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+            if (dynamicDate > realToday) {
+                cell.classList.add('disabled');
+            } else {
+                if (formatISO === selectedDateStr) {
+                    cell.classList.add('selected');
+                }
+                cell.addEventListener('click', () => handleDateFilterChange(formatISO));
+            }
+            calDaysGrid.appendChild(cell);
+        }
+
+        const totalCellsFilled = firstDayIndex + totalDaysInMonth;
+        const remainingGridSlots = 42 - totalCellsFilled; 
+        for (let j = 1; j <= remainingGridSlots; j++) {
+            const cell = document.createElement('div');
+            cell.className = "cal-day empty";
+            cell.innerText = j;
+            calDaysGrid.appendChild(cell);
+        }
+    }
+
+    function handleDateFilterChange(newDateStr) {
+        selectedDateStr = newDateStr;
+        renderCustomCalendar();
+        calendarDropdown.classList.remove('open');
+        calToggleBtn.classList.remove('active');
+
+        const checkTodayStr = `${realToday.getFullYear()}-${String(realToday.getMonth() + 1).padStart(2, '0')}-${String(realToday.getDate()).padStart(2, '0')}`;
+
+        if (selectedDateStr === checkTodayStr) {
+            document.getElementById('presentLabel').innerText = "Present Today";
+            document.getElementById('tableHeaderTitle').innerText = "Live Biometric Attendance Records";
+        } else {
+            document.getElementById('presentLabel').innerText = `Present On [${selectedDateStr}]`;
+            document.getElementById('tableHeaderTitle').innerText = `Biometric Attendance Ledger: ${selectedDateStr}`;
+        }
+
+        fetchDashboardMetrics();
+    }
+
+    function buildDashboardQuery(dateStr) {
+        let query = `date=${dateStr}&subject=${encodeURIComponent(activeSubject)}`;
+        if (activeBatch !== BATCH_ALL) {
+            query += `&batch=${encodeURIComponent(activeBatch)}`;
+        }
+        return query;
+    }
+
+    function fetchDashboardMetrics() {
+        fetch(`/api/get-dashboard-data?${buildDashboardQuery(selectedDateStr)}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('totalStudents').innerText = data.totalStudents || 0;
+                    document.getElementById('presentCount').innerText = data.presentToday || 0;
+                    document.getElementById('absentCount').innerText = data.absentToday || 0;
+
+                    currentDayLogsCache = data.presentList || data.logs || [];
+                    currentAbsentCache = data.absentList || [];
+
+                    renderTable();
+                }
+            })
+            .catch(err => console.error("Metrics engine reporting transmission drop:", err));
+    }
+
+    // --- VIEW TOGGLE (Present / Absent) ---
+    function setView(view) {
+        currentView = view;
+
+        const presentBtn = document.getElementById('toggleBtnPresent');
+        const absentBtn = document.getElementById('toggleBtnAbsent');
+        const presentCard = document.getElementById('presentCard');
+        const absentCard = document.getElementById('absentCard');
+
+        if (view === 'present') {
+            presentBtn.classList.add('active');
+            presentBtn.classList.remove('absent-active');
+            absentBtn.classList.remove('active', 'absent-active');
+            presentCard.classList.add('toggle-active');
+            absentCard.classList.remove('toggle-active');
+        } else {
+            absentBtn.classList.add('active', 'absent-active');
+            presentBtn.classList.remove('active');
+            absentCard.classList.add('toggle-active');
+            presentCard.classList.remove('toggle-active');
+        }
+
+        renderTable();
+    }
+
+    function renderTable() {
+        const tableHead = document.getElementById('tableHead');
+        const tableBody = document.getElementById('attendanceTableBody');
+
+        if (currentView === 'present') {
+            tableHead.innerHTML = `
+                <tr>
+                    <th>Student Name</th>
+                    <th>Roll Number</th>
+                    <th>Timestamp Log</th>
+                    <th>Verification Status</th>
+                </tr>`;
+
+            if (!currentDayLogsCache || currentDayLogsCache.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 40px;">[ No attendance tracks captured for this session date ]</td></tr>`;
+                return;
+            }
+
+            tableBody.innerHTML = currentDayLogsCache.map(log => {
+                const isManual = log.manual === true;
+                const statusClass = isManual ? 'status-manual' : 'status-glow';
+                const statusIcon = isManual ? '🟡' : '🟢';
+                const statusText = isManual
+                    ? `Manual Present (${log.reason || 'No reason given'})`
+                    : (log.status || 'Verified Present');
+                return `
+                    <tr>
+                        <td><strong style="color: #fff;">${log.name}</strong></td>
+                        <td style="color: var(--text-muted);">${log.roll}</td>
+                        <td>${log.timestamp}</td>
+                        <td class="${statusClass}">${statusIcon} ${statusText}</td>
+                    </tr>
+                `;
+            }).join('');
+
+        } else {
+            // Absent view
+            tableHead.innerHTML = `
+                <tr>
+                    <th>Student Name</th>
+                    <th>Roll Number</th>
+                    <th>Branch</th>
+                    <th></th>
+                </tr>`;
+
+            if (!currentAbsentCache || currentAbsentCache.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 40px;">[ No absent students for this selection ]</td></tr>`;
+                return;
+            }
+
+            tableBody.innerHTML = currentAbsentCache.map((student, idx) => `
+                <tr class="absent-row" onclick="openMarkPresentModal(${idx})">
+                    <td><strong style="color: #fff;">${student.name}</strong></td>
+                    <td style="color: var(--text-muted);">${student.roll}</td>
+                    <td style="color: var(--text-muted);">${student.branch || '—'}</td>
+                    <td class="mark-present-hint">Click to mark present →</td>
+                </tr>
+            `).join('');
+        }
+    }
+
+    // --- MANUAL MARK-PRESENT MODAL ---
+    function openMarkPresentModal(index) {
+        pendingAbsentStudent = currentAbsentCache[index];
+        if (!pendingAbsentStudent) return;
+
+        document.getElementById('modalStudentInfo').innerText =
+            `${pendingAbsentStudent.name} — Roll ${pendingAbsentStudent.roll} — ${pendingAbsentStudent.branch || ''}`;
+        document.getElementById('modalReasonInput').value = '';
+        document.getElementById('modalConfirmBtn').disabled = true;
+        document.getElementById('markPresentModal').classList.add('open');
+    }
+
+    function closeMarkPresentModal() {
+        document.getElementById('markPresentModal').classList.remove('open');
+        pendingAbsentStudent = null;
+    }
+
+    function submitMarkPresent() {
+        const reason = document.getElementById('modalReasonInput').value.trim();
+        if (!pendingAbsentStudent || !reason) return;
+
+        const confirmBtn = document.getElementById('modalConfirmBtn');
+        confirmBtn.disabled = true;
+        confirmBtn.innerText = "Saving...";
+
+        fetch('/api/mark-present-manual', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                rollNumber: pendingAbsentStudent.roll,
+                subject: activeSubject,
+                batch: pendingAbsentStudent.branch,
+                date: selectedDateStr,
+                reason: reason,
+                teacherEmail: teacherEmail
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            confirmBtn.innerText = "Confirm Present";
+            if (data.success) {
+                closeMarkPresentModal();
+                fetchDashboardMetrics();
+            } else {
+                alert(data.message || "Could not mark student present.");
+                confirmBtn.disabled = false;
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            confirmBtn.innerText = "Confirm Present";
+            confirmBtn.disabled = false;
+            alert("Network error while marking present.");
+        });
+    }
+
+    // --- EXPORT: SINGLE DAY -> EXCEL ---
+    function exportDayToExcel() {
+        const sourceData = currentView === 'present' ? currentDayLogsCache : currentAbsentCache;
+
+        if (!sourceData || sourceData.length === 0) {
+            alert(`No ${currentView} records found for ${selectedDateStr} to export.`);
+            return;
+        }
+
+        let rows, sheetName;
+        if (currentView === 'present') {
+            rows = sourceData.map(log => ({
+                "Student Name": log.name,
+                "Roll Number": log.roll,
+                "Timestamp": log.timestamp,
+                "Status": log.status || "Verified Present"
+            }));
+        } else {
+            rows = sourceData.map(s => ({
+                "Student Name": s.name,
+                "Roll Number": s.roll,
+                "Branch": s.branch || ''
+            }));
+        }
+
+        const worksheet = XLSX.utils.json_to_sheet(rows);
+        worksheet['!cols'] = currentView === 'present'
+            ? [{ wch: 28 }, { wch: 16 }, { wch: 22 }, { wch: 20 }]
+            : [{ wch: 28 }, { wch: 16 }, { wch: 16 }];
+
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, selectedDateStr);
+
+        const batchTag = activeBatch === BATCH_ALL ? 'AllBatches' : activeBatch.replace(/\s+/g, '_');
+        const viewTag = currentView === 'present' ? 'Present' : 'Absent';
+        XLSX.writeFile(workbook, `Attendance_${viewTag}_${activeSubject.replace(/\s+/g, '_')}_${batchTag}_${selectedDateStr}.xlsx`);
+    }
+
+    // --- EXPORT: FULL MONTH -> EXCEL (Present records only) ---
+    async function exportMonthToExcel(event) {
+        if (event) event.stopPropagation();
+
+        const btn = document.getElementById('monthExportBtn');
+        const originalTitle = btn.title;
+        btn.disabled = true;
+        btn.title = "Exporting...";
+
+        try {
+            const year = currentRenderedDate.getFullYear();
+            const month = currentRenderedDate.getMonth();
+            const totalDaysInMonth = new Date(year, month + 1, 0).getDate();
+            const monthLabel = `${monthsArray[month]}_${year}`;
+
+            const allRows = [];
+
+            for (let day = 1; day <= totalDaysInMonth; day++) {
+                const dynamicDate = new Date(year, month, day);
+                if (dynamicDate > realToday) break;
+
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+                try {
+                    const res = await fetch(`/api/get-dashboard-data?${buildDashboardQuery(dateStr)}`);
+                    const data = await res.json();
+                    const dayLogs = data.presentList || data.logs || [];
+
+                    if (data.success && dayLogs.length > 0) {
+                        dayLogs.forEach(log => {
+                            allRows.push({
+                                "Date": dateStr,
+                                "Student Name": log.name,
+                                "Roll Number": log.roll,
+                                "Timestamp": log.timestamp,
+                                "Status": log.status || "Verified Present"
+                            });
+                        });
+                    }
+                } catch (dayErr) {
+                    console.error(`Failed to fetch attendance for ${dateStr}:`, dayErr);
+                }
+            }
+
+            if (allRows.length === 0) {
+                alert(`No attendance records found for ${monthsArray[month]} ${year} to export.`);
+                return;
+            }
+
+            const worksheet = XLSX.utils.json_to_sheet(allRows);
+            worksheet['!cols'] = [{ wch: 14 }, { wch: 28 }, { wch: 16 }, { wch: 22 }, { wch: 20 }];
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, monthLabel.substring(0, 31));
+
+            const batchTag = activeBatch === BATCH_ALL ? 'AllBatches' : activeBatch.replace(/\s+/g, '_');
+            XLSX.writeFile(workbook, `Attendance_${activeSubject.replace(/\s+/g, '_')}_${batchTag}_${monthLabel}.xlsx`);
+        } finally {
+            btn.disabled = false;
+            btn.title = originalTitle;
+        }
+    }
+
+    function handleLogout() {
+        localStorage.removeItem('teacherSubjects');
+        localStorage.removeItem('teacherEmail');
+        window.location.href = '/';
+    }
+</script>
+</body>
+</html>

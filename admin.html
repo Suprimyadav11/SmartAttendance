@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Smart Attendance</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="manifest" href="/manifest.json">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #070B14;
+            --text-main: #FFFFFF;
+            --text-muted: #8B9BB4;
+            --accent-cyan: #00F2FE;
+            --accent-blue: #4FACFE;
+            --accent-indigo: #6366F1;
+            --danger: #EF4444;
+            --glass-bg: rgba(11, 17, 33, 0.55);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --card-shadow: rgba(0, 0, 0, 0.5);
+            --glow-1: rgba(79, 172, 254, 0.14);
+            --glow-2: rgba(99, 102, 241, 0.08);
+            --grid-color: rgba(255, 255, 255, 0.015);
+            --input-bg: rgba(255, 255, 255, 0.04);
+            --table-row-hover: rgba(255, 255, 255, 0.03);
+            --brand-badge-bg: rgba(0, 242, 254, 0.1);
+            --brand-badge-border: rgba(0, 242, 254, 0.2);
+            --brand-badge-text: #00F2FE;
+            --title-gradient: linear-gradient(300deg, #FFFFFF, var(--accent-cyan), var(--accent-indigo), #FFFFFF);
+        }
+
+        body.light-mode {
+            --bg-dark: #F5F8FC;
+            --text-main: #0F172A;
+            --text-muted: #64748B;
+            --accent-cyan: #00B8FF;
+            --accent-blue: #4F8CFF;
+            --accent-indigo: #355DFF;
+            --glass-bg: rgba(255, 255, 255, 0.78);
+            --glass-border: rgba(148, 163, 184, 0.25);
+            --card-shadow: rgba(15, 23, 42, 0.08);
+            --glow-1: rgba(79, 140, 255, 0.10);
+            --glow-2: rgba(0, 184, 255, 0.08);
+            --grid-color: rgba(15, 23, 42, 0.045);
+            --input-bg: rgba(255, 255, 255, 0.85);
+            --table-row-hover: rgba(15, 23, 42, 0.025);
+            --brand-badge-bg: rgba(79, 140, 255, 0.08);
+            --brand-badge-border: rgba(79, 140, 255, 0.22);
+            --brand-badge-text: #2563EB;
+            --title-gradient: linear-gradient(130deg, #0F172A 0%, #355DFF 35%, #00B8FF 70%, #0F172A 100%);
+            background: radial-gradient(circle at 15% 20%, var(--glow-1), transparent 35%),
+                        radial-gradient(circle at 85% 15%, var(--glow-2), transparent 35%),
+                        linear-gradient(180deg, #F8FBFF 0%, #F3F7FC 100%);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', system-ui, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            width: 100vw;
+            padding: 1.5rem 2rem;
+            overflow-x: hidden;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        body.login-locked {
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(var(--grid-color) 1px, transparent 1px),
+                              linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .ambient-glow {
+            position: fixed;
+            width: 700px;
+            height: 700px;
+            background: radial-gradient(circle, var(--glow-1) 0%, var(--glow-2) 40%, transparent 70%);
+            top: -150px;
+            left: -150px;
+            border-radius: 50%;
+            filter: blur(60px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .theme-toggle {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px var(--card-shadow);
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.08) rotate(15deg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .theme-toggle svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+        }
+
+        body.light-mode .sun-icon { display: none; }
+        body:not(.light-mode) .moon-icon { display: none; }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #adminView {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-radius: 24px;
+            padding: 1.25rem 1.75rem;
+            margin-bottom: 0;
+            box-shadow: 0 25px 50px -12px var(--card-shadow);
+            flex: 0 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 460px;
+            margin: auto;
+            padding: 2rem 2rem;
+            flex: none;
+        }
+
+        .brand-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            background: var(--brand-badge-bg);
+            border: 1px solid var(--brand-badge-border);
+            border-radius: 100px;
+            color: var(--brand-badge-text);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+
+        .page-title {
+            font-size: clamp(1.85rem, 3vw, 2.5rem);
+            font-weight: 900;
+            background: var(--title-gradient);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.45rem;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 300;
+            margin-bottom: 1.75rem;
+            line-height: 1.5;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 0;
+            padding-right: 4rem;
+            flex-shrink: 0;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.9rem 1.1rem;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: var(--input-bg);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.95rem;
+            margin-bottom: 0.95rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.15);
+        }
+
+        .password-wrapper {
+            position: relative;
+            width: 100%;
+            margin-bottom: 0.95rem;
+        }
+
+        .password-wrapper input {
+            margin-bottom: 0;
+            padding-right: 50px;
+        }
+
+        .eye-toggle {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: color 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: none;
+            border: none;
+            padding: 0;
+            outline: none;
+        }
+
+        .eye-toggle:hover {
+            color: var(--text-main);
+        }
+
+        .eye-toggle.active {
+            color: var(--accent-cyan);
+            filter: drop-shadow(0 0 8px rgba(0, 242, 254, 0.5));
+        }
+
+        .eye-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        #eyeIris {
+            transition: transform 0.05s linear;
+        }
+
+        .grid-form {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 1.6fr auto;
+            gap: 0.85rem;
+            margin-bottom: 1.75rem;
+            align-items: center;
+        }
+
+        .grid-form input {
+            margin-bottom: 0;
+        }
+
+        .btn {
+            padding: 0.85rem 1.6rem;
+            border-radius: 50px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-indigo) 0%, var(--accent-blue) 50%, var(--accent-cyan) 100%);
+            color: #FFF;
+            box-shadow: 0 10px 25px -10px var(--accent-blue);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px -10px var(--accent-blue);
+        }
+
+        .btn-secondary {
+            background: var(--input-bg);
+            color: var(--text-main);
+            border: 1px solid var(--glass-border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.12);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 0.45rem 0.95rem;
+            font-size: 0.8rem;
+        }
+
+        .btn-danger:hover {
+            background: var(--danger);
+            color: #FFF;
+        }
+
+        .table-wrap {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 0.95rem 0.85rem;
+            border-bottom: 1px solid var(--glass-border);
+            white-space: nowrap;
+        }
+
+        th {
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+        }
+
+        tbody tr:hover {
+            background: var(--table-row-hover);
+        }
+
+        .mono {
+            font-family: ui-monospace, monospace;
+            background: var(--input-bg);
+            border: 1px solid var(--glass-border);
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+
+        .error {
+            color: var(--danger);
+            font-size: 0.85rem;
+            margin-top: 0.75rem;
+            text-align: center;
+            min-height: 1.2em;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 1.25rem 1rem; }
+            .grid-form { grid-template-columns: 1fr; }
+            .glass-card { padding: 1.5rem 1.25rem; border-radius: 20px; }
+            .top-bar { padding-right: 0; margin-top: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-glow"></div>
+
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+        <svg class="sun-icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.22" x2="5.64" y2="17.78"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <svg class="moon-icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+    </button>
+
+    <div class="container">
+        <!-- Admin Login Gate -->
+        <div id="loginView" class="glass-card login-card">
+            <div class="brand-badge">Restricted Area</div>
+            <h1 class="page-title">Admin Access</h1>
+            <p class="subtitle">Sign in with administrator credentials to manage teachers and students.</p>
+            <input type="email" id="adminEmail" placeholder="Admin Email" autocomplete="username">
+            <div class="password-wrapper">
+                <input type="password" id="adminPass" placeholder="Admin Password" autocomplete="current-password">
+                <button type="button" class="eye-toggle" id="togglePasswordBtn" aria-label="Toggle password visibility">
+                    <svg viewBox="0 0 24 24" class="eye-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <g id="eyeOpenGroup">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3" fill="currentColor" id="eyeIris"></circle>
+                        </g>
+                        <g id="eyeClosedGroup" style="display: none;">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+                            <line x1="1" y1="1" x2="23" y2="23"></line>
+                        </g>
+                    </svg>
+                </button>
+            </div>
+            <button class="btn btn-primary" style="width:100%;margin-top:0.25rem;" onclick="adminLogin()">Sign In</button>
+            <a href="/" class="btn btn-secondary" style="width:100%;margin-top:0.75rem;">Back to Home</a>
+            <p id="loginErr" class="error"></p>
+        </div>
+
+        <!-- Admin Dashboard -->
+        <div id="adminView" class="hidden">
+            <div class="top-bar">
+                <div>
+                    <div class="brand-badge">Control Center</div>
+                    <h1 class="page-title">Admin Panel</h1>
+                </div>
+                <div class="top-actions">
+                    <a href="/" class="btn btn-secondary">Home</a>
+                    <button class="btn btn-secondary" onclick="logout()">Logout</button>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <h2>Teachers &amp; Passwords</h2>
+                <div class="grid-form">
+                    <input type="email" id="tEmail" placeholder="Teacher Email">
+                    <input type="text" id="tPass" placeholder="Password">
+                    <input type="text" id="tSubjects" placeholder="Subjects (comma separated)">
+                    <button class="btn btn-primary" onclick="saveTeacher()">Save</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Email</th><th>Password</th><th>Subjects</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="teachersTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <h2>Registered Students</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Roll No</th><th>Name</th><th>Branch</th><th>Password</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="studentsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sync theme with index.html
+        const themeToggle = document.getElementById('themeToggle');
+        const body = document.body;
+        const systemPreference = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        const currentTheme = localStorage.getItem('theme') || systemPreference;
+        if (currentTheme === 'light') body.classList.add('light-mode');
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('light-mode');
+            localStorage.setItem('theme', body.classList.contains('light-mode') ? 'light' : 'dark');
+        });
+
+        // --- Password Visibility Toggle ---
+        const toggleBtn = document.getElementById('togglePasswordBtn');
+        const passwordInput = document.getElementById('adminPass');
+        const eyeOpenGroup = document.getElementById('eyeOpenGroup');
+        const eyeClosedGroup = document.getElementById('eyeClosedGroup');
+
+        toggleBtn.addEventListener('click', () => {
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleBtn.classList.add('active');
+                eyeOpenGroup.style.display = 'none';
+                eyeClosedGroup.style.display = 'block';
+            } else {
+                passwordInput.type = 'password';
+                toggleBtn.classList.remove('active');
+                eyeOpenGroup.style.display = 'block';
+                eyeClosedGroup.style.display = 'none';
+            }
+        });
+
+        // --- Mouse Tracking Eye Logic ---
+        document.addEventListener('mousemove', (e) => {
+            if (passwordInput.type === 'text') return;
+
+            const iris = document.getElementById('eyeIris');
+            const eyeContainer = document.getElementById('togglePasswordBtn');
+
+            if (!iris || !eyeContainer) return;
+
+            const rect = eyeContainer.getBoundingClientRect();
+            const eyeCenterX = rect.left + rect.width / 2;
+            const eyeCenterY = rect.top + rect.height / 2;
+
+            const deltaX = e.clientX - eyeCenterX;
+            const deltaY = e.clientY - eyeCenterY;
+            const angle = Math.atan2(deltaY, deltaX);
+
+            const maxDistance = 3.5;
+            const currentDistance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            const distance = Math.min(currentDistance * 0.02, maxDistance);
+
+            const moveX = Math.cos(angle) * distance;
+            const moveY = Math.sin(angle) * distance;
+
+            iris.style.transform = `translate(${moveX}px, ${moveY}px)`;
+        });
+
+        // Admin Auth & API
+        const TOKEN_KEY = 'smart_attendance_admin_token';
+        function getToken() { return sessionStorage.getItem(TOKEN_KEY); }
+
+        document.getElementById('adminPass').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') adminLogin();
+        });
+
+        async function adminLogin() {
+            const email = document.getElementById('adminEmail').value.trim();
+            const password = document.getElementById('adminPass').value;
+            const errEl = document.getElementById('loginErr');
+            errEl.textContent = '';
+
+            try {
+                const res = await fetch('/api/admin-login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                if (!data.success) {
+                    errEl.textContent = data.message || 'Access denied.';
+                    return;
+                }
+                sessionStorage.setItem(TOKEN_KEY, data.token);
+                loadOverview();
+            } catch {
+                errEl.textContent = 'Connection error. Please try again.';
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem(TOKEN_KEY);
+            document.body.classList.add('login-locked');
+            document.getElementById('adminView').classList.add('hidden');
+            document.getElementById('loginView').classList.remove('hidden');
+            document.getElementById('adminPass').value = '';
+        }
+
+        async function loadOverview() {
+            const token = getToken();
+            if (!token) return;
+            const res = await fetch('/api/admin/overview', {
+                headers: { 'x-admin-password': token }
+            });
+            if (res.status === 401) { logout(); return; }
+            const data = await res.json();
+            if (!data.success) return;
+
+            document.body.classList.remove('login-locked');
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('adminView').classList.remove('hidden');
+
+            document.getElementById('teachersTable').innerHTML = data.teachers.map(t => `
+                <tr>
+                    <td>${t.email}</td>
+                    <td><span class="mono">${t.password}</span></td>
+                    <td>${(t.subjects || []).join(', ')}</td>
+                    <td><button class="btn btn-danger" onclick="deleteTeacher(${t.id})">Delete</button></td>
+                </tr>
+            `).join('');
+
+            document.getElementById('studentsTable').innerHTML = data.students.map(s => `
+                <tr>
+                    <td>${s.roll_number}</td>
+                    <td>${s.student_name}</td>
+                    <td>${s.branch}</td>
+                    <td><span class="mono">${s.password}</span></td>
+                    <td><button class="btn btn-danger" onclick="deleteStudent('${s.roll_number}')">Delete</button></td>
+                </tr>
+            `).join('');
+        }
+
+        async function saveTeacher() {
+            const email = document.getElementById('tEmail').value.trim();
+            const password = document.getElementById('tPass').value.trim();
+            const subjects = document.getElementById('tSubjects').value.trim();
+            if (!email || !password || !subjects) {
+                alert('Please fill in email, password, and subjects.');
+                return;
+            }
+            const res = await fetch('/api/admin/teachers', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-admin-password': getToken() },
+                body: JSON.stringify({ email, password, subjects })
+            });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('tEmail').value = '';
+                document.getElementById('tPass').value = '';
+                document.getElementById('tSubjects').value = '';
+                loadOverview();
+            } else {
+                alert(data.message);
+            }
+        }
+
+        async function deleteTeacher(id) {
+            if (!confirm('Delete this teacher?')) return;
+            await fetch(`/api/admin/teachers/${id}`, {
+                method: 'DELETE',
+                headers: { 'x-admin-password': getToken() }
+            });
+            loadOverview();
+        }
+
+        async function deleteStudent(rollNumber) {
+            if (!confirm(`Delete student ${rollNumber}?`)) return;
+            await fetch(`/api/admin/students/${encodeURIComponent(rollNumber)}`, {
+                method: 'DELETE',
+                headers: { 'x-admin-password': getToken() }
+            });
+            loadOverview();
+        }
+
+        if (getToken()) {
+            loadOverview();
+        } else {
+            document.body.classList.add('login-locked');
+        }
+    </script>
+</body>
+</html>
