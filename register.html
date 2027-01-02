@@ -349,8 +349,7 @@
             </div>
         </div>
     </div>
-
-    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
     <script>
         const video = document.getElementById('webcam');
         const placeholder = document.getElementById('cameraPlaceholder');
@@ -408,7 +407,6 @@
 
         async function loadModels() {
             try {
-                // Model files sit directly in the root folder
                 const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
                 await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
                 await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
@@ -426,13 +424,16 @@
             navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
                 .then(stream => {
                     video.srcObject = stream;
-                    video.play();
                     placeholder.style.display = 'none';
                     video.style.display = 'block';
                     statusOverlay.style.display = 'block';
                     captureBtn.innerText = "Capture & Save Profile";
                     captureBtn.disabled = false;
-                    runTrackerLoop();
+
+                    video.onloadedmetadata = () => {
+                        video.play();
+                        runTrackerLoop();
+                    };
                 })
                 .catch(err => {
                     console.error("Webcam Error: ", err);
@@ -441,16 +442,25 @@
         }
 
         async function runTrackerLoop() {
-            if (!video.paused && !video.ended && modelsLoaded) {
-                const detection = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions());
-                if (detection) {
-                    statusOverlay.innerText = "🟢 Face Detected";
-                    statusOverlay.style.background = "rgba(0, 242, 254, 0.2)";
-                    isFacePresent = true;
-                } else {
-                    statusOverlay.innerText = "❌ Position Face";
-                    statusOverlay.style.background = "rgba(255, 51, 102, 0.2)";
-                    isFacePresent = false;
+            if (video.readyState >= 2 && !video.paused && !video.ended && modelsLoaded) {
+                try {
+                    const options = new faceapi.TinyFaceDetectorOptions({
+                        inputSize: 320,
+                        scoreThreshold: 0.35
+                    });
+                    const detection = await faceapi.detectSingleFace(video, options);
+
+                    if (detection) {
+                        statusOverlay.innerText = "🟢 Face Detected";
+                        statusOverlay.style.background = "rgba(0, 242, 254, 0.2)";
+                        isFacePresent = true;
+                    } else {
+                        statusOverlay.innerText = "❌ Position Face";
+                        statusOverlay.style.background = "rgba(255, 51, 102, 0.2)";
+                        isFacePresent = false;
+                    }
+                } catch (err) {
+                    console.error("Tracker loop error:", err);
                 }
             }
             setTimeout(() => runTrackerLoop(), 400);
